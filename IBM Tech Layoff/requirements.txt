@@ -1,0 +1,26 @@
+# Python 3.11 or newer
+# Install: pip install -r requirements.txt
+
+# Data loading, cleaning, and Excel I/O
+pandas>=2.2
+numpy>=1.26
+openpyxl>=3.1
+XlsxWriter>=3.2
+
+# Exploratory charts and visualizations
+matplotlib>=3.8
+seaborn>=0.13
+plotly>=5.20
+squarify>=0.4
+
+# Statistics and analysis
+scipy>=1.11
+statsmodels>=0.14
+scikit-learn>=1.4
+
+# Interactive notebooks
+jupyterlab>=4.0
+ipykernel>=6.0
+
+# External tools (not installed by pip; Windows dashboard route):
+#   Power BI Desktop, Google Antigravity, Node.js 22+, Git

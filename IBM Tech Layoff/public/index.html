@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global Tech Layoffs Analytics Dashboard (2020–2025)</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #0e1117;
+      --sidebar: #161922;
+      --card: #1b1f2a;
+      --border: #2c3242;
+      --text: #fafafa;
+      --muted: #a6b0c3;
+      --accent: #ff4b4b;
+      --blue: #1f77b4;
+      --green: #2ca02c;
+      --orange: #ff7f0e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+    aside {
+      width: 280px;
+      min-width: 280px;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      overflow-y: auto;
+      max-height: 100vh;
+      position: sticky;
+      top: 0;
+    }
+    aside h2 {
+      font-size: 1.05rem;
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .reset-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+    .reset-btn:hover { border-color: var(--accent); color: var(--text); }
+    .filter-group {
+      margin-bottom: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .filter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .filter-actions button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.74rem;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+    .filter-actions button:hover { color: var(--accent); }
+    .filter-list {
+      max-height: 145px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .filter-list label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .filter-list input:checked + span { color: var(--text); }
+    main {
+      flex: 1;
+      padding: 26px 34px 48px;
+      min-width: 0;
+    }
+    h1 {
+      margin: 0 0 18px;
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(140px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    .kpi-val { font-size: 1.75rem; font-weight: 700; line-height: 1.15; }
+    .kpi-delta {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 75, 75, 0.14);
+      color: #ff8080;
+    }
+    .kpi-delta.pos { background: rgba(44, 160, 44, 0.16); color: #6ee787; }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .grid-6 {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(110px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .chart-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 18px;
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .controls-row select, .controls-row input {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+    .radio-pill {
+      display: inline-flex;
+      gap: 12px;
+      align-items: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .radio-pill label { cursor: pointer; display: flex; align-items: center; gap: 6px; }
+    .info-banner {
+      background: rgba(31, 119, 180, 0.16);
+      border: 1px solid rgba(31, 119, 180, 0.45);
+      color: #cfe6ff;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+    }
+    .finding-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .finding-card h4 { margin: 0 0 8px; font-size: 1rem; }
+    .finding-card .big-num { font-size: 1.45rem; font-weight: 700; margin-bottom: 6px; color: #7cc4ff; }
+    .finding-card p { margin: 4px 0 8px; font-size: 0.86rem; line-height: 1.4; }
+    .finding-card small { color: var(--muted); font-size: 0.78rem; line-height: 1.35; display: block; }
+    .tbl-wrap {
+      overflow-x: auto;
+      max-height: 360px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      margin-bottom: 18px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: #212635;
+      color: var(--text);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      font-weight: 600;
+    }
+    tr:hover td { background: rgba(255, 255, 255, 0.03); }
+    h3.sec-title { margin: 14px 0 10px; font-size: 1.1rem; }
+    @media (max-width: 1050px) {
+      body { flex-direction: column; }
+      aside { width: 100%; max-height: none; position: static; }
+      .kpi-grid, .grid-2, .grid-3, .grid-6 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <h2>
+      <span>Global Filters</span>
+      <button class="reset-btn" onclick="resetAllFilters()">Reset</button>
+    </h2>
+    <div id="filters-container"></div>
+  </aside>
+
+  <main>
+    <h1>Global Technology Layoffs Analytics Dashboard (2020–2025)</h1>
+
+    <div class="kpi-grid" id="kpi-row"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tab1">1. Overview</button>
+      <button class="tab-btn" data-tab="tab2">2. Why (Drivers)</button>
+      <button class="tab-btn" data-tab="tab3">3. Who (Depts &amp; Roles)</button>
+      <button class="tab-btn" data-tab="tab4">4. Companies</button>
+      <button class="tab-btn" data-tab="tab5">5. Insights &amp; Prevention</button>
+      <button class="tab-btn" data-tab="tab6">6. Statistical Analysis</button>
+    </div>
+
+    <div id="empty-alert" class="info-banner" style="display:none; background:rgba(255,75,75,0.16); border-color:var(--accent); color:#ffd2d2;">
+      No records match the current filter selection. Please adjust the sidebar filters.
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="tab1" class="tab-panel active">
+      <div class="chart-box"><div id="chart-yr-combo"></div></div>
+      <div class="grid-2">
+        <div class="chart-box"><div id="chart-map"></div></div>
+        <div class="chart-box"><div id="chart-ind"></div></div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="tab2" class="tab-panel">
+      <div class="controls-row">
+        <span style="font-size:0.9rem;color:var(--muted);">Rank reasons by:</span>
+        <div class="radio-pill">
+          <label><input type="radio" name="rsn-metric" value="laid_off" checked /> Employees Laid Off</label>
+          <label><input type="radio" name="rsn-metric" value="count" /> Record Count</label>
+        </div>
+      </div>
+      <div class="chart-box"><div id="chart-rsn-bar"></div></div>
+
+      <div class="controls-row">
+        <label for="reason-share-select" style="font-size:0.9rem;color:var(--muted);">Filter Annual Layoff Share by Primary Reason:</label>
+        <select id="reason-share-select"></select>
+      </div>
+      <div class="chart-box"><div id="chart-rsn-share"></div></div>
+      <div class="chart-box"><div id="chart-rsn-fin-hm"></div></div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="tab3" class="tab-panel">
+      <div class="info-banner">
+        Note: Each record tags all layoffs under one Department, Job Role, and Age Group (interpret as "records tagged Engineering", not exclusive role headcounts).
+      </div>
+      <div class="grid-2">
+        <div class="chart-box"><div id="chart-dept"></div></div>
+        <div class="chart-box"><div id="chart-roles"></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-box"><div id="chart-age"></div></div>
+        <div class="chart-box"><div id="chart-dept-age"></div></div>
+      </div>
+    </section>
+
+    <!-- TAB 4 -->
+    <section id="tab4" class="tab-panel">
+      <div class="grid-2">
+        <div class="chart-box"><div id="chart-top-co"></div></div>
+        <div class="chart-box"><div id="chart-size-med"></div></div>
+      </div>
+      <div class="chart-box"><div id="chart-bubble"></div></div>
+      <div class="controls-row">
+        <h3 class="sec-title" style="margin:0;">Filtered Records Detail Table</h3>
+        <input type="text" id="table-search" placeholder="Search company, country, role..." style="min-width:260px;" />
+      </div>
+      <div class="tbl-wrap"><table id="detail-table"></table></div>
+    </section>
+
+    <!-- TAB 5 -->
+    <section id="tab5" class="tab-panel">
+      <h3 class="sec-title" style="margin-top:0;">Mitigation Strategies &amp; Driver Mapping</h3>
+      <div class="controls-row">
+        <span style="font-size:0.9rem;color:var(--muted);">Measure mitigations by:</span>
+        <div class="radio-pill">
+          <label><input type="radio" name="mit-metric" value="laid_off" checked /> Employees Laid Off</label>
+          <label><input type="radio" name="mit-metric" value="count" /> Record Count</label>
+        </div>
+      </div>
+      <div class="chart-box"><div id="chart-mit-bar"></div></div>
+      <div class="chart-box"><div id="chart-rsn-mit-hm"></div></div>
+      <h3 class="sec-title">Key Data-Backed Findings</h3>
+      <div class="grid-3" id="findings-grid"></div>
+    </section>
+
+    <!-- TAB 6 -->
+    <section id="tab6" class="tab-panel">
+      <h3 class="sec-title" style="margin-top:0;">Descriptive &amp; Inferential Statistical Analysis</h3>
+      <div class="controls-row">
+        <label for="stat-col-select" style="font-size:0.9rem;color:var(--muted);">Inspect Distribution &amp; Summary Cards For:</label>
+        <select id="stat-col-select">
+          <option value="Layoff_Percentage">Layoff_Percentage</option>
+          <option value="Employees_Laid_Off">Employees_Laid_Off</option>
+          <option value="Workforce_Before_Layoffs">Workforce_Before_Layoffs</option>
+          <option value="Log_Laid_Off">Log_Laid_Off</option>
+        </select>
+      </div>
+      <div class="grid-6" id="stat-kpis"></div>
+      <div class="chart-box"><div id="chart-stat-dist"></div></div>
+
+      <h3 class="sec-title">Full Numeric Summary Table</h3>
+      <div class="tbl-wrap"><table id="tbl-num-summary"></table></div>
+
+      <div class="grid-2">
+        <div>
+          <h3 class="sec-title">Categorical Modes (Most Frequent)</h3>
+          <div class="tbl-wrap" style="max-height:420px;"><table id="tbl-cat-modes"></table></div>
+        </div>
+        <div>
+          <h3 class="sec-title">Spearman Rank Correlations</h3>
+          <div class="chart-box"><div id="chart-spearman"></div></div>
+        </div>
+      </div>
+
+      <h3 class="sec-title">Non-Parametric Hypothesis Tests (Kruskal-Wallis on Layoff_Percentage)</h3>
+      <div class="tbl-wrap"><table id="tbl-kruskal"></table></div>
+
+      <h3 class="sec-title">Categorical Associations (Chi-Square &amp; Cramér's V)</h3>
+      <div class="tbl-wrap"><table id="tbl-chi2"></table></div>
+
+      <h3 class="sec-title">Logit Regression on Layoff Proportion (Full Dataset, Company-Clustered Robust SEs)</h3>
+      <div id="reg-meta" style="font-size:0.84rem;color:var(--muted);margin-bottom:8px;"></div>
+      <div class="tbl-wrap"><table id="tbl-regression"></table></div>
+    </section>
+  </main>
+
+<script>
+const AGE_ORDER = ["18–25", "26–35", "36–45", "46–55", "Above 55"];
+const SIZE_ORDER = ["Startup", "Mid-size", "Large Enterprise"];
+const SIZE_COLORS = { "Startup": "#2ca02c", "Mid-size": "#ff7f0e", "Large Enterprise": "#1f77b4" };
+const FILTER_SPECS = [
+  { key: "Year", label: "Year", sortFn: (a, b) => Number(a) - Number(b) },
+  { key: "Country", label: "Country" },
+  { key: "Industry", label: "Industry" },
+  { key: "Company_Size", label: "Company Size", order: SIZE_ORDER },
+  { key: "Company_Financial_Status", label: "Financial Status" }
+];
+
+let ALL_DATA = [];
+let REG_INFO = null;
+let ACTIVE_FILTERS = {};
+
+const BASE_LAYOUT = {
+  paper_bgcolor: "rgba(0,0,0,0)",
+  plot_bgcolor: "rgba(0,0,0,0)",
+  font: { color: "#e6edf3", size: 12 },
+  margin: { l: 10, r: 20, t: 46, b: 36 },
+  xaxis: { gridcolor: "#2a3142", zerolinecolor: "#2a3142" },
+  yaxis: { gridcolor: "#2a3142", zerolinecolor: "#2a3142", automargin: true }
+};
+
+function layoutWith(extra) {
+  return {
+    ...BASE_LAYOUT,
+    ...extra,
+    xaxis: { ...BASE_LAYOUT.xaxis, ...(extra.xaxis || {}) },
+    yaxis: { ...BASE_LAYOUT.yaxis, ...(extra.yaxis || {}) },
+    margin: { ...BASE_LAYOUT.margin, ...(extra.margin || {}) }
+  };
+}
+
+// --- Math & Statistical Helpers ---
+function mean(arr) { return arr.reduce((a, b) => a + b, 0) / arr.length; }
+function quantile(sorted, q) {
+  const pos = (sorted.length - 1) * q;
+  const base = Math.floor(pos);
+  const rest = pos - base;
+  return sorted[base + 1] !== undefined ? sorted[base] + rest * (sorted[base + 1] - sorted[base]) : sorted[base];
+}
+function stdDev(arr) {
+  if (arr.length < 2) return 0;
+  const m = mean(arr);
+  return Math.sqrt(arr.reduce((s, x) => s + (x - m) ** 2, 0) / (arr.length - 1));
+}
+function modeVal(arr) {
+  const counts = new Map();
+  let best = arr[0], bestC = 0;
+  for (const v of arr) {
+    const c = (counts.get(v) || 0) + 1;
+    counts.set(v, c);
+  }
+  for (const [v, c] of counts.entries()) {
+    if (c > bestC || (c === bestC && v < best)) {
+      bestC = c;
+      best = v;
+    }
+  }
+  return best;
+}
+function skewness(arr) {
+  if (arr.length < 3) return 0;
+  const m = mean(arr);
+  const n = arr.length;
+  const m2 = arr.reduce((s, x) => s + (x - m) ** 2, 0) / n;
+  const m3 = arr.reduce((s, x) => s + (x - m) ** 3, 0) / n;
+  return m2 === 0 ? 0 : m3 / Math.pow(m2, 1.5);
+}
+function kurtosisExcess(arr) {
+  if (arr.length < 4) return 0;
+  const m = mean(arr);
+  const n = arr.length;
+  const m2 = arr.reduce((s, x) => s + (x - m) ** 2, 0) / n;
+  const m4 = arr.reduce((s, x) => s + (x - m) ** 4, 0) / n;
+  return m2 === 0 ? 0 : (m4 / (m2 * m2)) - 3;
+}
+function avgRanks(values) {
+  const idx = values.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+  const ranks = new Array(values.length);
+  const tieCounts = [];
+  let i = 0;
+  while (i < idx.length) {
+    let j = i;
+    while (j + 1 < idx.length && idx[j + 1].v === idx[i].v) j++;
+    const avgR = (i + j + 2) / 2;
+    for (let k = i; k <= j; k++) ranks[idx[k].i] = avgR;
+    if (j > i) tieCounts.push(j - i + 1);
+    i = j + 1;
+  }
+  return { ranks, tieCounts };
+}
+function spearman(x, y) {
+  const rx = avgRanks(x).ranks;
+  const ry = avgRanks(y).ranks;
+  const mx = mean(rx), my = mean(ry);
+  let num = 0, dx = 0, dy = 0;
+  for (let i = 0; i < rx.length; i++) {
+    const a = rx[i] - mx, b = ry[i] - my;
+    num += a * b; dx += a * a; dy += b * b;
+  }
+  return (dx === 0 || dy === 0) ? 0 : num / Math.sqrt(dx * dy);
+}
+// Log-gamma & Chi-square upper-tail p-value (regularized incomplete gamma Q(a, x))
+function logGamma(z) {
+  const p = [676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012,
+    9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+  z -= 1;
+  let x = 0.99999999999980993;
+  for (let i = 0; i < p.length; i++) x += p[i] / (z + i + 1);
+  const t = z + p.length - 0.5;
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+function chi2PValue(x, df) {
+  if (x <= 0) return 1.0;
+  const a = df / 2, z = x / 2;
+  if (z < a + 1) {
+    let ap = a, sum = 1 / a, del = sum;
+    for (let n = 1; n <= 200; n++) {
+      ap += 1; del *= z / ap; sum += del;
+      if (Math.abs(del) < Math.abs(sum) * 1e-12) break;
+    }
+    return Math.max(0, 1 - sum * Math.exp(-z + a * Math.log(z) - logGamma(a)));
+  } else {
+    let b = z + 1 - a, c = 1 / 1e-30, d = 1 / b, h = d;
+    for (let i = 1; i <= 200; i++) {
+      const an = -i * (i - a);
+      b += 2;
+      d = an * d + b; if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = b + an / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+      d = 1 / d; const del = d * c; h *= del;
+      if (Math.abs(del - 1) < 1e-12) break;
+    }
+    return Math.max(0, Math.min(1, Math.exp(-z + a * Math.log(z) - logGamma(a)) * h));
+  }
+}
+function kruskalWallis(groups) {
+  const flat = [];
+  groups.forEach((g, gi) => g.forEach(v => flat.push({ v, gi })));
+  const N = flat.length;
+  const { ranks, tieCounts } = avgRanks(flat.map(d => d.v));
+  const sumR = new Array(groups.length).fill(0);
+  flat.forEach((d, i) => { sumR[d.gi] += ranks[i]; });
+  let h = 0;
+  for (let i = 0; i < groups.length; i++) {
+    const ni = groups[i].length;
+    if (ni > 0) h += (sumR[i] * sumR[i]) / ni;
+  }
+  h = (12 / (N * (N + 1))) * h - 3 * (N + 1);
+  let tieDenom = 0;
+  for (const t of tieCounts) tieDenom += (t ** 3 - t);
+  const C = 1 - tieDenom / (N ** 3 - N);
+  if (C > 0) h /= C;
+  const k = groups.length;
+  const eps2 = N > k ? Math.max(0, (h - k + 1) / (N - k)) : 0;
+  return { H: h, k, p: chi2PValue(h, k - 1), eps2 };
+}
+
+function fmtInt(n) { return Math.round(n).toLocaleString("en-US"); }
+function fmtSci(p) { return p < 1e-4 ? p.toExponential(3) : p.toFixed(4); }
+
+// --- Filters ---
+function buildFilters() {
+  const container = document.getElementById("filters-container");
+  container.innerHTML = "";
+  FILTER_SPECS.forEach(spec => {
+    let vals = [...new Set(ALL_DATA.map(r => r[spec.key]))];
+    if (spec.order) vals.sort((a, b) => spec.order.indexOf(a) - spec.order.indexOf(b));
+    else if (spec.sortFn) vals.sort(spec.sortFn);
+    else vals.sort();
+    ACTIVE_FILTERS[spec.key] = new Set(vals.map(String));
+
+    const grp = document.createElement("div");
+    grp.className = "filter-group";
+    grp.innerHTML = `
+      <div class="filter-header">
+        <span>${spec.label}</span>
+        <span class="filter-actions">
+          <button type="button" data-key="${spec.key}" data-act="all">All</button>
+          <button type="button" data-key="${spec.key}" data-act="none">None</button>
+        </span>
+      </div>
+      <div class="filter-list" id="fl-${spec.key}"></div>
+    `;
+    const listEl = grp.querySelector(".filter-list");
+    vals.forEach(v => {
+      const lbl = document.createElement("label");
+      lbl.innerHTML = `<input type="checkbox" checked value="${String(v)}" data-key="${spec.key}" /><span>${v}</span>`;
+      listEl.appendChild(lbl);
+    });
+    container.appendChild(grp);
+  });
+
+  container.addEventListener("change", e => {
+    if (e.target.matches("input[type=checkbox]")) {
+      const k = e.target.dataset.key;
+      if (e.target.checked) ACTIVE_FILTERS[k].add(e.target.value);
+      else ACTIVE_FILTERS[k].delete(e.target.value);
+      renderAll();
+    }
+  });
+  container.addEventListener("click", e => {
+    if (e.target.matches(".filter-actions button")) {
+      const k = e.target.dataset.key;
+      const all = e.target.dataset.act === "all";
+      const boxes = container.querySelectorAll(`input[data-key="${k}"]`);
+      ACTIVE_FILTERS[k].clear();
+      boxes.forEach(b => {
+        b.checked = all;
+        if (all) ACTIVE_FILTERS[k].add(b.value);
+      });
+      renderAll();
+    }
+  });
+}
+
+function resetAllFilters() {
+  buildFilters();
+  renderAll();
+}
+
+function getFilteredData() {
+  return ALL_DATA.filter(r =>
+    ACTIVE_FILTERS.Year.has(String(r.Year)) &&
+    ACTIVE_FILTERS.Country.has(r.Country) &&
+    ACTIVE_FILTERS.Industry.has(r.Industry) &&
+    ACTIVE_FILTERS.Company_Size.has(r.Company_Size) &&
+    ACTIVE_FILTERS.Company_Financial_Status.has(r.Company_Financial_Status)
+  );
+}
+
+// --- Grouping Helper ---
+function sumBy(rows, key, valKey = "Employees_Laid_Off") {
+  const m = new Map();
+  for (const r of rows) m.set(r[key], (m.get(r[key]) || 0) + r[valKey]);
+  return m;
+}
+function countBy(rows, key) {
+  const m = new Map();
+  for (const r of rows) m.set(r[key], (m.get(r[key]) || 0) + 1);
+  return m;
+}
+
+function renderAll() {
+  const fdf = getFilteredData();
+  const emptyAlert = document.getElementById("empty-alert");
+  const kpiRow = document.getElementById("kpi-row");
+  if (fdf.length === 0) {
+    emptyAlert.style.display = "block";
+    kpiRow.innerHTML = "";
+    document.querySelectorAll(".tab-panel").forEach(p => p.style.opacity = "0.25");
+    return;
+  }
+  emptyAlert.style.display = "none";
+  document.querySelectorAll(".tab-panel").forEach(p => p.style.opacity = "1");
+
+  const totalLaidOff = fdf.reduce((s, r) => s + r.Employees_Laid_Off, 0);
+  const totalWf = fdf.reduce((s, r) => s + r.Workforce_Before_Layoffs, 0);
+  const recCnt = fdf.length;
+  const compCnt = new Set(fdf.map(r => r.Company)).size;
+  const pctSorted = fdf.map(r => r.Layoff_Percentage).sort((a, b) => a - b);
+  const medPct = quantile(pctSorted, 0.5);
+  const weightedPct = totalWf > 0 ? (totalLaidOff / totalWf) * 100 : 0;
+  const avgRec = totalLaidOff / recCnt;
+
+  const yrSum = sumBy(fdf, "Year");
+  const yrsSorted = [...yrSum.keys()].sort((a, b) => a - b);
+  let yoyStr = "N/A", yoyPos = false;
+  if (yrsSorted.length >= 2) {
+    const yCur = yrsSorted[yrsSorted.length - 1], yPrev = yrsSorted[yrsSorted.length - 2];
+    const yoy = ((yrSum.get(yCur) - yrSum.get(yPrev)) / yrSum.get(yPrev)) * 100;
+    yoyPos = yoy >= 0;
+    yoyStr = `${yoy >= 0 ? "+" : ""}${yoy.toFixed(1)}% vs ${yPrev}`;
+  }
+
+  kpiRow.innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Total Laid Off</div><div class="kpi-val">${fmtInt(totalLaidOff)}</div><span class="kpi-delta ${yoyPos ? "pos" : ""}">${yoyStr}</span></div>
+    <div class="kpi-card"><div class="kpi-label">Records</div><div class="kpi-val">${fmtInt(recCnt)}</div><span class="kpi-delta pos">Avg ${fmtInt(avgRec)} / record</span></div>
+    <div class="kpi-card"><div class="kpi-label">Unique Companies</div><div class="kpi-val">${fmtInt(compCnt)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Median Layoff %</div><div class="kpi-val">${medPct.toFixed(2)}%</div></div>
+    <div class="kpi-card"><div class="kpi-label">Weighted Layoff %</div><div class="kpi-val">${weightedPct.toFixed(2)}%</div></div>
+  `;
+
+  renderTab1(fdf, yrsSorted, yrSum);
+  renderTab2(fdf, yrsSorted, yrSum);
+  renderTab3(fdf);
+  renderTab4(fdf);
+  renderTab5(fdf, yrsSorted, yrSum, totalLaidOff, medPct);
+  renderTab6(fdf);
+}
+
+function renderTab1(fdf, yrsSorted, yrSum) {
+  const yrMed = yrsSorted.map(y => {
+    const arr = fdf.filter(r => r.Year === y).map(r => r.Layoff_Percentage).sort((a, b) => a - b);
+    return quantile(arr, 0.5);
+  });
+  Plotly.newPlot("chart-yr-combo", [
+    { x: yrsSorted, y: yrsSorted.map(y => yrSum.get(y)), type: "bar", name: "Total Laid Off", marker: { color: "#1f77b4" } },
+    { x: yrsSorted, y: yrMed, type: "scatter", mode: "lines+markers", name: "Median Layoff %", yaxis: "y2", line: { color: "#d62728", width: 3 } }
+  ], layoutWith({
+    title: "Yearly Layoffs Volume vs. Median Layoff %",
+    height: 410,
+    margin: { t: 74, r: 68 },
+    xaxis: { dtick: 1 },
+    yaxis: { title: "Employees Laid Off" },
+    yaxis2: { title: "Median Layoff %", overlaying: "y", side: "right", rangemode: "tozero", showgrid: false },
+    legend: { orientation: "h", y: 1.07, x: 0 }
+  }), { responsive: true });
+
+  const ctryMap = [...sumBy(fdf, "Country").entries()];
+  Plotly.newPlot("chart-map", [{
+    type: "choropleth",
+    locationmode: "country names",
+    locations: ctryMap.map(d => d[0]),
+    z: ctryMap.map(d => d[1]),
+    colorscale: "Blues",
+    reversescale: true,
+    colorbar: { title: "Laid Off" }
+  }], layoutWith({
+    title: "Geographic Layoffs Distribution",
+    height: 380,
+    margin: { l: 0, r: 0, t: 44, b: 0 },
+    geo: { bgcolor: "rgba(0,0,0,0)", lakecolor: "#0e1117", landcolor: "#222736", showframe: false, coastlinecolor: "#3b4358" }
+  }), { responsive: true });
+
+  const indArr = [...sumBy(fdf, "Industry").entries()].sort((a, b) => a[1] - b[1]);
+  Plotly.newPlot("chart-ind", [{
+    type: "bar", orientation: "h",
+    x: indArr.map(d => d[1]), y: indArr.map(d => d[0]),
+    marker: { color: indArr.map(d => d[1]), colorscale: "Teal", reversescale: true }
+  }], layoutWith({ title: "Total Employees Laid Off by Industry", height: 380, xaxis: { title: "Employees Laid Off" } }), { responsive: true });
+}
+
+function renderTab2(fdf, yrsSorted, yrSum) {
+  const metric = document.querySelector('input[name="rsn-metric"]:checked').value;
+  const rsnMap = metric === "laid_off" ? sumBy(fdf, "Primary_Layoff_Reason") : countBy(fdf, "Primary_Layoff_Reason");
+  const rsnArr = [...rsnMap.entries()].sort((a, b) => a[1] - b[1]);
+
+  Plotly.newPlot("chart-rsn-bar", [{
+    type: "bar", orientation: "h",
+    x: rsnArr.map(d => d[1]), y: rsnArr.map(d => d[0]),
+    marker: { color: rsnArr.map(d => d[1]), colorscale: "Blues", reversescale: true }
+  }], layoutWith({
+    title: metric === "laid_off" ? "Layoffs by Primary Reason" : "Record Count by Primary Reason",
+    height: 500,
+    xaxis: { title: metric === "laid_off" ? "Employees Laid Off" : "Records" }
+  }), { responsive: true });
+
+  const selEl = document.getElementById("reason-share-select");
+  const availReasons = [...new Set(fdf.map(r => r.Primary_Layoff_Reason))].sort();
+  const prevVal = selEl.value;
+  const opts = ["Top 5 Reasons + Other (Clean View)", "All Reasons", ...availReasons];
+  selEl.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join("");
+  selEl.value = opts.includes(prevVal) ? prevVal : opts[0];
+  const view = selEl.value;
+
+  if (view === "Top 5 Reasons + Other (Clean View)" || view === "All Reasons") {
+    const top5 = new Set([...sumBy(fdf, "Primary_Layoff_Reason").entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(d => d[0]));
+    const cats = view === "All Reasons" ? availReasons : [...top5, "Other Reasons"];
+    const traces = cats.map(cat => ({
+      x: yrsSorted,
+      y: yrsSorted.map(y => {
+        const sub = fdf.filter(r => r.Year === y && (view === "All Reasons" ? r.Primary_Layoff_Reason === cat : (top5.has(r.Primary_Layoff_Reason) ? r.Primary_Layoff_Reason === cat : cat === "Other Reasons")));
+        const s = sub.reduce((acc, r) => acc + r.Employees_Laid_Off, 0);
+        return (s / yrSum.get(y)) * 100;
+      }),
+      type: "bar",
+      name: cat
+    }));
+    Plotly.newPlot("chart-rsn-share", traces, layoutWith({
+      title: `Annual Layoff Share by Primary Reason (%) — ${view === "All Reasons" ? "All Reasons" : "Top 5 + Other"}`,
+      barmode: "stack",
+      height: 480,
+      xaxis: { dtick: 1 },
+      yaxis: { title: "Share of Annual Layoffs (%)", range: [0, 102] },
+      legend: { orientation: "h", y: -0.22, x: 0.5, xanchor: "center" },
+      margin: { b: 95 }
+    }), { responsive: true });
+  } else {
+    const shares = yrsSorted.map(y => {
+      const s = fdf.filter(r => r.Year === y && r.Primary_Layoff_Reason === view).reduce((acc, r) => acc + r.Employees_Laid_Off, 0);
+      return (s / yrSum.get(y)) * 100;
+    });
+    const maxS = Math.max(10, ...shares) * 1.2;
+    Plotly.newPlot("chart-rsn-share", [{
+      x: yrsSorted, y: shares, type: "bar",
+      text: shares.map(v => `${v.toFixed(1)}%`), textposition: "outside",
+      marker: { color: "#1f77b4" }
+    }], layoutWith({
+      title: `Annual Share of Total Layoffs (%): ${view}`,
+      height: 440,
+      xaxis: { dtick: 1 },
+      yaxis: { title: "Share of Annual Layoffs (%)", range: [0, maxS] }
+    }), { responsive: true });
+  }
+
+  const reasons = [...new Set(fdf.map(r => r.Primary_Layoff_Reason))].sort();
+  const fins = [...new Set(fdf.map(r => r.Company_Financial_Status))].sort();
+  const zMat = reasons.map(rsn => fins.map(fin => fdf.filter(r => r.Primary_Layoff_Reason === rsn && r.Company_Financial_Status === fin).length));
+  Plotly.newPlot("chart-rsn-fin-hm", [{
+    type: "heatmap", x: fins, y: reasons, z: zMat,
+    colorscale: "Blues", reversescale: true,
+    text: zMat, texttemplate: "%{text}", textfont: { size: 12 }
+  }], layoutWith({ title: "Primary Reason × Financial Status (Record Count)", height: 500, margin: { b: 60 } }), { responsive: true });
+}
+
+function renderTab3(fdf) {
+  const deptArr = [...sumBy(fdf, "Department").entries()].sort((a, b) => a[1] - b[1]);
+  Plotly.newPlot("chart-dept", [{
+    type: "bar", orientation: "h", x: deptArr.map(d => d[1]), y: deptArr.map(d => d[0]), marker: { color: "#1f77b4" }
+  }], layoutWith({ title: "Layoffs by Tagged Department", height: 430, xaxis: { title: "Employees Laid Off" } }), { responsive: true });
+
+  const roleArr = [...sumBy(fdf, "Job_Role").entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).reverse();
+  Plotly.newPlot("chart-roles", [{
+    type: "bar", orientation: "h", x: roleArr.map(d => d[1]), y: roleArr.map(d => d[0]), marker: { color: "#2ca02c" }
+  }], layoutWith({ title: "Top 15 Tagged Job Roles", height: 430, xaxis: { title: "Employees Laid Off" } }), { responsive: true });
+
+  const ageMap = sumBy(fdf, "Age_Group");
+  const ageCats = AGE_ORDER.filter(a => ageMap.has(a));
+  Plotly.newPlot("chart-age", [{
+    type: "bar", x: ageCats, y: ageCats.map(a => ageMap.get(a)),
+    marker: { color: ["#636efa", "#ef553b", "#00cc96", "#ab63fa", "#ffa15a"] }
+  }], layoutWith({ title: "Layoffs by Tagged Age Group", height: 380, yaxis: { title: "Employees Laid Off" } }), { responsive: true });
+
+  const depts = [...new Set(fdf.map(r => r.Department))].sort();
+  const zDA = depts.map(d => ageCats.map(a => fdf.filter(r => r.Department === d && r.Age_Group === a).length));
+  Plotly.newPlot("chart-dept-age", [{
+    type: "heatmap", x: ageCats, y: depts, z: zDA, colorscale: "Purples", reversescale: true,
+    text: zDA, texttemplate: "%{text}"
+  }], layoutWith({ title: "Department × Age Group (Record Count)", height: 380 }), { responsive: true });
+}
+
+function renderTab4(fdf) {
+  const coArr = [...sumBy(fdf, "Company").entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).reverse();
+  Plotly.newPlot("chart-top-co", [{
+    type: "bar", orientation: "h", x: coArr.map(d => d[1]), y: coArr.map(d => d[0]), marker: { color: "#8c564b" }
+  }], layoutWith({ title: "Top 15 Companies by Total Laid Off", height: 430, xaxis: { title: "Employees Laid Off" } }), { responsive: true });
+
+  const szCats = SIZE_ORDER.filter(sz => fdf.some(r => r.Company_Size === sz));
+  const szMed = szCats.map(sz => quantile(fdf.filter(r => r.Company_Size === sz).map(r => r.Layoff_Percentage).sort((a, b) => a - b), 0.5));
+  Plotly.newPlot("chart-size-med", [{
+    type: "bar", x: szCats, y: szMed,
+    text: szMed.map(v => `${v.toFixed(1)}%`), textposition: "outside",
+    marker: { color: szCats.map(sz => SIZE_COLORS[sz]) }
+  }], layoutWith({ title: "Median Layoff % by Company Size", height: 430, yaxis: { title: "Median Layoff %", range: [0, Math.max(10, ...szMed) * 1.2] } }), { responsive: true });
+
+  const scatTraces = szCats.map(sz => {
+    const sub = fdf.filter(r => r.Company_Size === sz);
+    return {
+      x: sub.map(r => r.Workforce_Before_Layoffs),
+      y: sub.map(r => r.Layoff_Percentage),
+      text: sub.map(r => `${r.Company} (${r.Year})<br>${r.Country} · ${r.Industry}<br>Laid Off: ${fmtInt(r.Employees_Laid_Off)} (${r.Layoff_Percentage}%)<br>Reason: ${r.Primary_Layoff_Reason}`),
+      hoverinfo: "text",
+      mode: "markers",
+      type: "scatter",
+      name: sz,
+      marker: {
+        color: SIZE_COLORS[sz],
+        size: sub.map(r => Math.max(6, Math.sqrt(r.Employees_Laid_Off) * 0.35)),
+        opacity: 0.65,
+        line: { color: "#fff", width: 0.5 }
+      }
+    };
+  });
+  Plotly.newPlot("chart-bubble", scatTraces, layoutWith({
+    title: "Workforce Scale (Log) vs. Layoff % (Bubble Size = Employees Laid Off)",
+    height: 440,
+    xaxis: { title: "Workforce Before Layoffs (log scale)", type: "log" },
+    yaxis: { title: "Layoff Percentage (%)" },
+    legend: { orientation: "h", y: 1.12 }
+  }), { responsive: true });
+
+  renderDetailTable(fdf);
+}
+
+function renderDetailTable(fdf) {
+  const q = document.getElementById("table-search").value.trim().toLowerCase();
+  const cols = ["Record_ID", "Company", "Year", "Country", "Industry", "Department", "Job_Role", "Age_Group", "Workforce_Before_Layoffs", "Employees_Laid_Off", "Layoff_Percentage", "Primary_Layoff_Reason", "Company_Financial_Status", "Company_Size", "Potential_Mitigation"];
+  let rows = [...fdf].sort((a, b) => b.Employees_Laid_Off - a.Employees_Laid_Off);
+  if (q) rows = rows.filter(r => cols.some(c => String(r[c]).toLowerCase().includes(q)));
+  const tbl = document.getElementById("detail-table");
+  tbl.innerHTML = `<thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rows.slice(0, 250).map(r => `<tr>${cols.map(c => `<td>${c === "Employees_Laid_Off" || c === "Workforce_Before_Layoffs" ? fmtInt(r[c]) : r[c]}</td>`).join("")}</tr>`).join("")}</tbody>`;
+}
+
+function renderTab5(fdf, yrsSorted, yrSum, totalLaidOff, medPct) {
+  const metric = document.querySelector('input[name="mit-metric"]:checked').value;
+  const mitMap = metric === "laid_off" ? sumBy(fdf, "Potential_Mitigation") : countBy(fdf, "Potential_Mitigation");
+  const mitArr = [...mitMap.entries()].sort((a, b) => a[1] - b[1]);
+
+  Plotly.newPlot("chart-mit-bar", [{
+    type: "bar", orientation: "h",
+    x: mitArr.map(d => d[1]), y: mitArr.map(d => d[0]),
+    marker: { color: mitArr.map(d => d[1]), colorscale: "Teal", reversescale: true }
+  }], layoutWith({
+    title: metric === "laid_off" ? "Layoffs Associated with Each Mitigation Strategy" : "Frequency of Recommended Mitigation Strategies",
+    height: 490,
+    xaxis: { title: metric === "laid_off" ? "Employees Laid Off" : "Records" }
+  }), { responsive: true });
+
+  const reasons = [...new Set(fdf.map(r => r.Primary_Layoff_Reason))].sort();
+  const mits = [...new Set(fdf.map(r => r.Potential_Mitigation))].sort();
+  const zRM = reasons.map(rsn => mits.map(m => fdf.filter(r => r.Primary_Layoff_Reason === rsn && r.Potential_Mitigation === m).length));
+  Plotly.newPlot("chart-rsn-mit-hm", [{
+    type: "heatmap", x: mits, y: reasons, z: zRM, colorscale: "Greens", reversescale: true,
+    text: zRM, texttemplate: "%{text}", textfont: { size: 12 }
+  }], layoutWith({
+    title: "Primary Layoff Reason × Potential Mitigation (Record Count)",
+    height: 570,
+    xaxis: { tickangle: -30 },
+    margin: { b: 120 }
+  }), { responsive: true });
+
+  const peakYr = yrsSorted.reduce((best, y) => yrSum.get(y) > yrSum.get(best) ? y : best, yrsSorted[0]);
+  const peakYrVal = yrSum.get(peakYr);
+  const topCtry = [...sumBy(fdf, "Country").entries()].sort((a, b) => b[1] - a[1])[0];
+  const topInd = [...sumBy(fdf, "Industry").entries()].sort((a, b) => b[1] - a[1])[0];
+  const topRsnHc = [...sumBy(fdf, "Primary_Layoff_Reason").entries()].sort((a, b) => b[1] - a[1])[0];
+  const topRsnCnt = [...countBy(fdf, "Primary_Layoff_Reason").entries()].sort((a, b) => b[1] - a[1])[0];
+  const top10N = Math.max(1, Math.round(0.10 * fdf.length));
+  const top10Sum = [...fdf].sort((a, b) => b.Employees_Laid_Off - a.Employees_Laid_Off).slice(0, top10N).reduce((s, r) => s + r.Employees_Laid_Off, 0);
+  const top10Share = (top10Sum / totalLaidOff) * 100;
+  const stArr = fdf.filter(r => r.Company_Size === "Startup").map(r => r.Layoff_Percentage).sort((a, b) => a - b);
+  const enArr = fdf.filter(r => r.Company_Size === "Large Enterprise").map(r => r.Layoff_Percentage).sort((a, b) => a - b);
+  const stMed = stArr.length ? quantile(stArr, 0.5) : 0;
+  const enMed = enArr.length ? quantile(enArr, 0.5) : 0;
+  const topMit = [...countBy(fdf, "Potential_Mitigation").entries()].sort((a, b) => b[1] - a[1])[0];
+
+  document.getElementById("findings-grid").innerHTML = `
+    <div class="finding-card"><h4>1. Peak Year: ${peakYr}</h4><div class="big-num">${fmtInt(peakYrVal)}</div><p><strong>Evidence:</strong> ${peakYr} leads selected years (${(peakYrVal / totalLaidOff * 100).toFixed(1)}% of total).</p><small>Caveat: Synthetic weights mirror macro tech cycles. Action: Stress-test hiring plans against downturn years.</small></div>
+    <div class="finding-card"><h4>2. Top Region: ${topCtry[0]}</h4><div class="big-num">${(topCtry[1] / totalLaidOff * 100).toFixed(1)}%</div><p><strong>Evidence:</strong> ${topCtry[0]} accounts for ${fmtInt(topCtry[1])} of ${fmtInt(totalLaidOff)} laid off.</p><small>Caveat: Reflects dataset country weighting. Action: Prioritize regional redeployment hubs in major markets.</small></div>
+    <div class="finding-card"><h4>3. Top Sector: ${topInd[0]}</h4><div class="big-num">${fmtInt(topInd[1])}</div><p><strong>Evidence:</strong> ${topInd[0]} leads sector headcount impact (${(topInd[1] / totalLaidOff * 100).toFixed(1)}% of total).</p><small>Caveat: Volume reflects firm scale, not higher % cut per firm. Action: Monitor sector overhiring early.</small></div>
+    <div class="finding-card"><h4>4. Top Layoff Drivers</h4><div class="big-num">${topRsnHc[0]}</div><p><strong>By Event Count:</strong> ${topRsnCnt[0]} leads (${topRsnCnt[1]} records); headcount leader has ${fmtInt(topRsnHc[1])} laid off.</p><small>Caveat: Single primary reason tagged per event. Action: Pair cost discipline with gradual attrition.</small></div>
+    <div class="finding-card"><h4>5. Skew &amp; Scale Contrast</h4><div class="big-num">${top10Share.toFixed(1)}% (Top ${top10N})</div><p><strong>Median Cut:</strong> Startup ${stMed.toFixed(1)}% vs. Large Enterprise ${enMed.toFixed(1)}% (overall ${medPct.toFixed(2)}%).</p><small>Caveat: Company_Size derives from workforce. Action: Track both headcount volume and median % severity.</small></div>
+    <div class="finding-card"><h4>6. Top Mitigation Strategy</h4><div class="big-num">${topMit[0]}</div><p><strong>Evidence:</strong> Appears in ${(topMit[1] / fdf.length * 100).toFixed(1)}% of selected events (${topMit[1]} records).</p><small>Caveat: Potential_Mitigation is a tagged recommendation, not causal proof of prevention.</small></div>
+  `;
+}
+
+function renderTab6(fdf) {
+  const col = document.getElementById("stat-col-select").value;
+  const vals = fdf.map(r => Number(r[col]));
+  const sorted = [...vals].sort((a, b) => a - b);
+  const m = mean(vals), med = quantile(sorted, 0.5), md = modeVal(vals), sd = stdDev(vals);
+  const iqr = quantile(sorted, 0.75) - quantile(sorted, 0.25), sk = skewness(vals);
+
+  document.getElementById("stat-kpis").innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Mean</div><div class="kpi-val">${m.toFixed(2)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Median</div><div class="kpi-val">${med.toFixed(2)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Mode</div><div class="kpi-val">${Number(md).toFixed(2)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Std Dev</div><div class="kpi-val">${sd.toFixed(2)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">IQR (Q3 − Q1)</div><div class="kpi-val">${iqr.toFixed(2)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Skewness</div><div class="kpi-val">${sk.toFixed(2)}</div></div>
+  `;
+
+  Plotly.newPlot("chart-stat-dist", [
+    { x: vals, type: "histogram", nbinsx: 30, name: col, marker: { color: "#2b5b84" }, yaxis: "y" },
+    { x: vals, type: "box", name: "Box", marker: { color: "#2b5b84" }, yaxis: "y2", boxpoints: "outliers" }
+  ], layoutWith({
+    title: `Distribution of ${col} (Mean, Median & Mode)`,
+    height: 400,
+    showlegend: false,
+    yaxis: { domain: [0, 0.76], title: "Count" },
+    yaxis2: { domain: [0.80, 1.0], showticklabels: false },
+    shapes: [
+      { type: "line", x0: m, x1: m, y0: 0, y1: 0.76, yref: "paper", line: { color: "#ff7f0e", width: 2, dash: "dash" } },
+      { type: "line", x0: med, x1: med, y0: 0, y1: 0.76, yref: "paper", line: { color: "#2ca02c", width: 2 } },
+      { type: "line", x0: md, x1: md, y0: 0, y1: 0.76, yref: "paper", line: { color: "#d62728", width: 2, dash: "dot" } }
+    ],
+    annotations: [
+      { x: m, y: 0.74, yref: "paper", text: `Mean: ${m.toFixed(2)}`, showarrow: false, xanchor: "left", font: { color: "#ff7f0e", size: 11 } },
+      { x: med, y: 0.66, yref: "paper", text: `Median: ${med.toFixed(2)}`, showarrow: false, xanchor: "right", font: { color: "#2ca02c", size: 11 } },
+      { x: md, y: 0.58, yref: "paper", text: `Mode: ${Number(md).toFixed(2)}`, showarrow: false, xanchor: "right", font: { color: "#ff8080", size: 11 } }
+    ]
+  }), { responsive: true });
+
+  // Full numeric table
+  const numCols = ["Layoff_Percentage", "Employees_Laid_Off", "Workforce_Before_Layoffs", "Log_Laid_Off"];
+  const numRows = numCols.map(c => {
+    const a = fdf.map(r => Number(r[c]));
+    const s = [...a].sort((x, y) => x - y);
+    const sdC = stdDev(a), q1 = quantile(s, 0.25), q3 = quantile(s, 0.75);
+    return {
+      Metric: c, Count: a.length, Mean: mean(a).toFixed(2), Median: quantile(s, 0.5).toFixed(2),
+      Mode: Number(modeVal(a)).toFixed(2), "Std Dev": sdC.toFixed(2), Variance: (sdC * sdC).toFixed(2),
+      IQR: (q3 - q1).toFixed(2), Skewness: skewness(a).toFixed(2), Kurtosis: kurtosisExcess(a).toFixed(2),
+      Min: s[0].toFixed(2), P10: quantile(s, 0.10).toFixed(2), "Q1 (25%)": q1.toFixed(2),
+      "Q3 (75%)": q3.toFixed(2), P90: quantile(s, 0.90).toFixed(2), Max: s[s.length - 1].toFixed(2)
+    };
+  });
+  const nHdrs = Object.keys(numRows[0]);
+  document.getElementById("tbl-num-summary").innerHTML = `<thead><tr>${nHdrs.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${numRows.map(r => `<tr>${nHdrs.map(h => `<td>${r[h]}</td>`).join("")}</tr>`).join("")}</tbody>`;
+
+  // Categorical modes
+  const catCols = ["Year", "Country", "Industry", "Department", "Job_Role", "Age_Group", "Primary_Layoff_Reason", "Company_Financial_Status", "Company_Size", "Potential_Mitigation"];
+  const catRows = catCols.map(c => {
+    const mMap = countBy(fdf, c);
+    const top = [...mMap.entries()].sort((a, b) => b[1] - a[1])[0];
+    return { Column: c, Mode: top[0], Count: top[1], "Share (%)": ((top[1] / fdf.length) * 100).toFixed(1) };
+  });
+  document.getElementById("tbl-cat-modes").innerHTML = `<thead><tr><th>Column</th><th>Mode</th><th>Count</th><th>Share (%)</th></tr></thead><tbody>${catRows.map(r => `<tr><td>${r.Column}</td><td>${r.Mode}</td><td>${r.Count}</td><td>${r["Share (%)"]}</td></tr>`).join("")}</tbody>`;
+
+  // Spearman heatmap
+  const corrCols = ["Year", "Workforce_Before_Layoffs", "Employees_Laid_Off", "Layoff_Percentage", "Log_Laid_Off"];
+  const vectors = corrCols.map(c => fdf.map(r => Number(r[c])));
+  const zSp = vectors.map(v1 => vectors.map(v2 => Number(spearman(v1, v2).toFixed(3))));
+  Plotly.newPlot("chart-spearman", [{
+    type: "heatmap", x: corrCols, y: corrCols, z: zSp, zmin: -1, zmax: 1, colorscale: "RdBu",
+    text: zSp, texttemplate: "%{text}"
+  }], layoutWith({ title: "Spearman Correlation Matrix", height: 400, margin: { b: 80 } }), { responsive: true });
+
+  // Kruskal-Wallis table
+  const kwCols = ["Company_Size", "Company_Financial_Status", "Primary_Layoff_Reason", "Industry", "Year"];
+  const kwRows = [];
+  for (const gc of kwCols) {
+    const grpMap = new Map();
+    for (const r of fdf) {
+      const k = String(r[gc]);
+      if (!grpMap.has(k)) grpMap.set(k, []);
+      grpMap.get(k).push(r.Layoff_Percentage);
+    }
+    const grps = [...grpMap.values()].filter(g => g.length > 0);
+    if (grps.length >= 2) {
+      const res = kruskalWallis(grps);
+      kwRows.push({
+        Factor: gc, Groups: res.k, "Kruskal-Wallis H": res.H.toFixed(3),
+        "p-value": fmtSci(res.p), "Epsilon²": res.eps2.toFixed(4), "Significant (α=0.05)": res.p < 0.05 ? "Yes" : "No"
+      });
+    }
+  }
+  document.getElementById("tbl-kruskal").innerHTML = kwRows.length ? `<thead><tr>${Object.keys(kwRows[0]).map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${kwRows.map(r => `<tr>${Object.values(r).map(v => `<td>${v}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
+
+  // Chi-square + Cramer's V
+  const chiPairs = [
+    ["Primary_Layoff_Reason", "Company_Financial_Status"],
+    ["Company_Size", "Layoff_Severity"],
+    ["Company_Financial_Status", "Layoff_Severity"],
+    ["Department", "Age_Group"],
+    ["Industry", "Primary_Layoff_Reason"]
+  ];
+  const chiRows = [];
+  for (const [c1, c2] of chiPairs) {
+    const vc1 = countBy(fdf, c1), vc2 = countBy(fdf, c2);
+    const keep1 = new Set([...vc1.entries()].filter(d => d[1] >= 10).map(d => d[0]));
+    const keep2 = new Set([...vc2.entries()].filter(d => d[1] >= 10).map(d => d[0]));
+    const l1 = [...new Set(fdf.map(r => keep1.has(r[c1]) ? r[c1] : "Other"))];
+    const l2 = [...new Set(fdf.map(r => keep2.has(r[c2]) ? r[c2] : "Other"))];
+    if (l1.length >= 2 && l2.length >= 2) {
+      const obs = l1.map(() => new Array(l2.length).fill(0));
+      const i1 = Object.fromEntries(l1.map((v, i) => [v, i]));
+      const i2 = Object.fromEntries(l2.map((v, i) => [v, i]));
+      for (const r of fdf) obs[i1[keep1.has(r[c1]) ? r[c1] : "Other"]][i2[keep2.has(r[c2]) ? r[c2] : "Other"]]++;
+      const rowSums = obs.map(row => row.reduce((a, b) => a + b, 0));
+      const colSums = l2.map((_, j) => obs.reduce((s, row) => s + row[j], 0));
+      const N = fdf.length;
+      let chi2 = 0;
+      for (let i = 0; i < l1.length; i++) {
+        for (let j = 0; j < l2.length; j++) {
+          const exp = (rowSums[i] * colSums[j]) / N;
+          if (exp > 0) chi2 += ((obs[i][j] - exp) ** 2) / exp;
+        }
+      }
+      const dof = (l1.length - 1) * (l2.length - 1);
+      const pVal = chi2PValue(chi2, dof);
+      const vVal = Math.sqrt(chi2 / (N * Math.max(1, Math.min(l1.length - 1, l2.length - 1))));
+      chiRows.push({ "Variable Pair": `${c1} × ${c2}`, "Chi-Square (χ²)": chi2.toFixed(2), dof, "p-value": fmtSci(pVal), "Cramér's V": vVal.toFixed(3) });
+    }
+  }
+  document.getElementById("tbl-chi2").innerHTML = chiRows.length ? `<thead><tr>${Object.keys(chiRows[0]).map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${chiRows.map(r => `<tr>${Object.values(r).map(v => `<td>${v}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
+
+  // Precomputed Regression Table
+  if (REG_INFO) {
+    document.getElementById("reg-meta").textContent = `Reference: ${REG_INFO.reference} | R² = ${REG_INFO.r2} | Adj. R² = ${REG_INFO.adj_r2} | N = ${REG_INFO.n} | Clustered by ${REG_INFO.clusters} companies`;
+    document.getElementById("tbl-regression").innerHTML = `<thead><tr><th>Term</th><th>Coef (Logit)</th><th>Clustered SE</th><th>95% CI Low</th><th>95% CI High</th><th>p-value</th></tr></thead><tbody>${REG_INFO.rows.map(r => `<tr><td>${r.Term}</td><td>${r.Coef}</td><td>${r.Clustered_SE}</td><td>${r.CI_Low}</td><td>${r.CI_High}</td><td>${r.p_value}</td></tr>`).join("")}</tbody>`;
+  }
+}
+
+// --- Tab & Control Event Bindings ---
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    const panel = document.getElementById(btn.dataset.tab);
+    panel.classList.add("active");
+    panel.querySelectorAll(".js-plotly-plot").forEach(el => Plotly.Plots.resize(el));
+  });
+});
+
+document.querySelectorAll('input[name="rsn-metric"]').forEach(r => r.addEventListener("change", () => {
+  const fdf = getFilteredData();
+  if (fdf.length) { const ys = [...new Set(fdf.map(x => x.Year))].sort((a, b) => a - b); renderTab2(fdf, ys, sumBy(fdf, "Year")); }
+}));
+document.getElementById("reason-share-select").addEventListener("change", () => {
+  const fdf = getFilteredData();
+  if (fdf.length) { const ys = [...new Set(fdf.map(x => x.Year))].sort((a, b) => a - b); renderTab2(fdf, ys, sumBy(fdf, "Year")); }
+});
+document.querySelectorAll('input[name="mit-metric"]').forEach(r => r.addEventListener("change", () => {
+  const fdf = getFilteredData();
+  if (fdf.length) {
+    const ys = [...new Set(fdf.map(x => x.Year))].sort((a, b) => a - b);
+    const tot = fdf.reduce((s, x) => s + x.Employees_Laid_Off, 0);
+    const med = quantile(fdf.map(x => x.Layoff_Percentage).sort((a, b) => a - b), 0.5);
+    renderTab5(fdf, ys, sumBy(fdf, "Year"), tot, med);
+  }
+}));
+document.getElementById("table-search").addEventListener("input", () => renderDetailTable(getFilteredData()));
+document.getElementById("stat-col-select").addEventListener("change", () => renderTab6(getFilteredData()));
+
+fetch("/data/regression.json")
+  .then(res => res.json())
+  .then(reg => {
+    REG_INFO = reg;
+    const reqs = Array.from({ length: reg.parts }, (_, i) => fetch(`/data/part_${i}.json`).then(r => r.json()));
+    return Promise.all(reqs);
+  })
+  .then(parts => {
+    ALL_DATA = [];
+    for (const part of parts) {
+      const cols = part.columns;
+      for (const row of part.rows) {
+        const obj = {};
+        for (let i = 0; i < cols.length; i++) obj[cols[i]] = row[i];
+        ALL_DATA.push(obj);
+      }
+    }
+    buildFilters();
+    renderAll();
+  })
+  .catch(err => {
+    document.getElementById("empty-alert").style.display = "block";
+    document.getElementById("empty-alert").textContent = "Failed to load dataset: " + err.message;
+  });
+</script>
+</body>
+</html>
